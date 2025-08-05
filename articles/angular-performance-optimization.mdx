@@ -1,0 +1,209 @@
+# Article 2: angular-performance-optimization.mdx
+
+---
+title: "Angular Performance Optimization: Advanced Techniques for Large Applications"
+date: "2024-12-10"
+author: "Frontend Architecture Team"
+category: "Frontend"
+tags: ["Angular", "Performance", "Optimization", "Web Development"]
+description: "Deep dive into advanced Angular performance optimization techniques for enterprise applications"
+---
+
+# Angular Performance Optimization
+
+Performance optimization in Angular applications becomes increasingly critical as applications grow in complexity and user base. This guide explores advanced techniques for optimizing large-scale Angular applications.
+
+## Understanding Angular's Rendering Pipeline
+
+Angular's change detection mechanism is at the heart of performance considerations. Understanding how Angular detects and applies changes is crucial for optimization.
+
+### Change Detection Strategies
+
+Angular provides several change detection strategies:
+
+#### Default Strategy
+The default strategy checks all components in the component tree during each change detection cycle. While comprehensive, this can be expensive for large applications.
+
+#### OnPush Strategy
+OnPush strategy only checks a component when:
+- Input properties change (reference comparison)
+- An event is triggered from the component
+- Manual change detection is triggered
+
+```typescript
+@Component({
+  selector: 'app-optimized-component',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `...`
+})
+export class OptimizedComponent {
+  // Component logic
+}
+```
+
+### Zone.js and NgZone Optimization
+
+Zone.js patches asynchronous operations to trigger change detection. For performance-critical operations, you can run code outside Angular's zone:
+
+```typescript
+constructor(private ngZone: NgZone) {}
+
+performHeavyOperation() {
+  this.ngZone.runOutsideAngular(() => {
+    // Heavy computation that doesn't need change detection
+    this.processingData();
+  });
+}
+```
+
+## Bundle Optimization Techniques
+
+### Lazy Loading and Code Splitting
+
+Implement lazy loading for feature modules to reduce initial bundle size:
+
+```typescript
+const routes: Routes = [
+  {
+    path: 'feature',
+    loadChildren: () => import('./feature/feature.module').then(m => m.FeatureModule)
+  }
+];
+```
+
+### Tree Shaking and Dead Code Elimination
+
+Ensure your build process eliminates unused code:
+- Use ES6 modules consistently
+- Avoid importing entire libraries when only specific functions are needed
+- Utilize Angular CLI's build optimization flags
+
+### Preloading Strategies
+
+Implement intelligent preloading to balance performance and user experience:
+
+```typescript
+@NgModule({
+  imports: [
+    RouterModule.forRoot(routes, {
+      preloadingStrategy: PreloadAllModules
+    })
+  ]
+})
+export class AppRoutingModule {}
+```
+
+## Memory Management and Leak Prevention
+
+### Subscription Management
+
+Proper subscription management prevents memory leaks:
+
+```typescript
+export class ComponentWithSubscriptions implements OnDestroy {
+  private destroy$ = new Subject();
+
+  ngOnInit() {
+    this.dataService.getData()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(data => {
+        // Handle data
+      });
+  }
+
+  ngOnDestroy() {
+    this.destroy$.next();
+    this.destroy$.complete();
+  }
+}
+```
+
+### OnPush Components and Immutability
+
+Combine OnPush strategy with immutable data patterns:
+
+```typescript
+updateUserData(newData: Partial) {
+  this.user = { ...this.user, ...newData };
+}
+```
+
+## Advanced Optimization Techniques
+
+### Virtual Scrolling for Large Lists
+
+For large datasets, implement virtual scrolling:
+
+```html
+
+  {{item}}
+
+```
+
+### TrackBy Functions
+
+Optimize *ngFor rendering with trackBy functions:
+
+```typescript
+trackByUserId(index: number, user: User): number {
+  return user.id;
+}
+```
+
+### Service Workers and Caching
+
+Implement service workers for offline functionality and caching:
+
+```typescript
+@NgModule({
+  imports: [
+    ServiceWorkerModule.register('ngsw-worker.js', {
+      enabled: environment.production
+    })
+  ]
+})
+export class AppModule {}
+```
+
+## Monitoring and Measurement
+
+### Angular DevTools
+
+Utilize Angular DevTools for profiling:
+- Component tree inspection
+- Change detection profiling
+- Performance flame graphs
+
+### Web Vitals Integration
+
+Implement Core Web Vitals monitoring:
+
+```typescript
+import { getCLS, getFID, getFCP, getLCP, getTTFB } from 'web-vitals';
+
+getCLS(console.log);
+getFID(console.log);
+getFCP(console.log);
+getLCP(console.log);
+getTTFB(console.log);
+```
+
+### Performance Budgets
+
+Set performance budgets in angular.json:
+
+```json
+{
+  "budgets": [
+    {
+      "type": "initial",
+      "maximumWarning": "2mb",
+      "maximumError": "5mb"
+    }
+  ]
+}
+```
+
+Performance optimization in Angular requires a holistic approach combining smart architectural decisions, proper coding patterns, and continuous monitoring. By implementing these techniques systematically, you can build Angular applications that scale efficiently and provide excellent user experiences.
+
+---
